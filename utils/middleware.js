@@ -3,8 +3,8 @@ function requireAuth(req, res, next) {
         return next();
     }
 
-    if (req.path.startsWith('/api') || req.xhr) {
-        return res.status(401).json({ erro: 'Sessão expirada ou usuário não autenticado.' });
+if (req.baseUrl === '/api' || req.xhr) {
+    return res.status(401).json({ erro: 'Sessão expirada ou usuário não autenticado.' });
     }
 
     return res.redirect('/login');
@@ -24,7 +24,7 @@ function requirePerfil(...perfisPermitidos) {
             return next();
         }
 
-        if (req.path.startsWith('/api')) {
+        if (req.baseUrl === '/api') {
             return res.status(403).json({ erro: 'Seu perfil não tem acesso a este recurso.' });
         }
 
@@ -70,6 +70,19 @@ async function carregarUsuario(req, res, next) {
 
         const userDb = result.rows ? result.rows[0] : result[0];
 
+        if (!userDb) {
+            return req.session.destroy((erro) => {
+                if (erro) {
+                    console.error('Erro ao encerrar sessão inválida:', erro);
+                    return res.status(500).send('Erro interno do servidor.');
+                }
+
+                res.clearCookie('connect.sid');
+                res.locals.usuario = null;
+                return next();
+            });
+        }
+
         // Atualiza a sessão (opcional, mas bom pra manter sincronizado)
         req.session.user.pontos = userDb.pontos; 
         
@@ -79,7 +92,7 @@ async function carregarUsuario(req, res, next) {
 
     } catch (erro) {
         console.error('Erro ao carregar usuário global:', erro);
-        res.locals.usuario = req.session.user; // Fallback para o que tem na sessão
+        return res.status(503).send('Serviço temporariamente indisponível. Tente novamente.');
     }
 
     next();
