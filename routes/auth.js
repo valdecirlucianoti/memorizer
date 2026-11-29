@@ -179,7 +179,7 @@ router.post('/register', guestOnly, async (req, res) => {
 
         const novoUsuario = inserido.rows ? inserido.rows[0] : inserido[0];
 
-        req.session.user = {
+        const dadosUsuario = {
             id: novoUsuario.id,
             name: novoUsuario.name,
             email: novoUsuario.email,
@@ -190,7 +190,31 @@ router.post('/register', guestOnly, async (req, res) => {
             acessoTelasExtras: Boolean(perfilFree.acesso_telas_extras)
         };
 
-        return res.redirect('/');
+        req.session.regenerate((erro) => {
+            if (erro) {
+                console.error('Erro ao regenerar sessão:', erro);
+                return res.status(500).render('register', {
+                    erro: 'Erro interno ao criar conta. Tente novamente.',
+                    error: 'Erro interno ao criar conta. Tente novamente.',
+                    valores
+                });
+            }
+
+            req.session.user = dadosUsuario;
+
+            req.session.save((erro) => {
+                if (erro) {
+                    console.error('Erro ao salvar sessão:', erro);
+                    return res.status(500).render('register', {
+                        erro: 'Erro interno ao criar conta. Tente novamente.',
+                        error: 'Erro interno ao criar conta. Tente novamente.',
+                        valores
+                    });
+                }
+
+                return res.redirect('/');
+            });
+        });
     } catch (erro) {
         console.error('Erro no register:', erro);
         return res.status(500).render('register', {
