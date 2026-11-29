@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node bin/www",
     "dev": "nodemon bin/www",
-    "migrate": "node ./database/migrate.js"
+    "migrate": "node ./database/migrate.js",
+    "publico": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts_external/iniciar_publico.ps1"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.0",
