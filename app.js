@@ -3,6 +3,8 @@ const path = require('path');
 const session = require('express-session');
 const helmet = require('helmet');
 const { csrfSync } = require('csrf-sync');
+const PgSession = require('connect-pg-simple')(session);
+const pool = require('./config/database');
 
 // Importando os arquivos de rotas
 const authRouter = require('./routes/auth');   // Login/Register
@@ -36,6 +38,11 @@ if (!sessionSecret || sessionSecret.length < 64) {
 }
 
 app.use(session({
+    store: new PgSession({
+        pool: pool,
+        tableName: 'user_sessions',
+        createTableIfMissing: true
+    }),
     secret: sessionSecret,
     resave: false,
     saveUninitialized: false,
