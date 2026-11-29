@@ -12,6 +12,8 @@
     align-items: start;
 }
 
+.fc-audio { display: flex; gap: .5rem; justify-content: center; margin-top: .75rem; }
+
 /* ---------- Palco ---------- */
 
 .fc-stage {

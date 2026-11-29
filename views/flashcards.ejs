@@ -36,6 +36,10 @@
                                 <div class="fc-face fc-front">
                                     <span class="fc-tag">Pergunta</span>
                                     <p class="fc-text" id="fcFront"></p>
+                                    <div class="fc-audio" id="fcAudio" hidden>
+                                        <button type="button" class="btn btn-soft btn-sm" id="fcSpeak">🔊 Ouvir</button>
+                                        <button type="button" class="btn btn-soft btn-sm" id="fcSpeakSlow">🐢 Devagar</button>
+                                    </div>
                                     <span class="fc-hint">
                                         <svg class="ic ic-sm"><use href="#i-flip"/></svg>
                                         Clique ou Espaço para virar
@@ -84,8 +88,16 @@
                             <div><dt>Tempo</dt><dd id="stTime">00:00</dd></div>
                         </dl>
                         <p class="shortcuts">
-                            <kbd>Espaço</kbd> vira &nbsp; <kbd>←</kbd> não sei &nbsp; <kbd>→</kbd> sei
+                            <kbd>Espaço</kbd> vira &nbsp; <kbd>←</kbd> não sei &nbsp; <kbd>→</kbd> sei &nbsp; <kbd>S</kbd> Falar
                         </p>
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="ttsToggle">
+                            <label class="form-check-label" for="ttsToggle">Áudio em inglês</label>
+                        </div>
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="ttsSequencial">
+                            <label class="form-check-label" for="ttsSequencial">Fala sequencial</label>
+                        </div>
                     </section>
 
                     <button type="button" class="btn btn-soft btn-new" data-bs-toggle="modal" data-bs-target="#cardModal">
@@ -484,7 +496,16 @@
         Studio.registrar({ tipo: 'flashcards:avaliacao', deckId: deck.id, cardId: carta.id, sabia: sei });
 
         renderEstatisticas();
-        if (sessao.fila.length) mostrarCarta(true, true); else finalizar();
+
+        if (sessao.fila.length) {
+            mostrarCarta(true, true);
+
+            if (ttsSequencial && ttsSequencial.checked) {
+                falar(false);
+            }
+        } else {
+            finalizar();
+        }
     }
 
     function finalizar() {
@@ -649,6 +670,8 @@
         } else if (e.key === 'ArrowLeft') {
             e.preventDefault();
             decidir(false);
+        }else if (e.key === 's' || e.key === 'S') {      // <- novo
+            if (!$('fcAudio').hidden) { e.preventDefault(); falar(e.shiftKey); }
         }
     });
 
@@ -805,6 +828,38 @@
         }
     });
 
+    /* ---------- Áudio (Piper) ---------- */
+let audioAtual = null;
+const ttsKey = () => 'tts:' + (deck ? deck.id : '');
+
+function aplicarTts() {
+    const ligado = !!deck && localStorage.getItem(ttsKey()) === '1';
+    $('ttsToggle').checked = ligado;
+    $('fcAudio').hidden = !ligado;
+}
+
+function falar(lento) {
+    if (!sessao || !sessao.fila.length) return;
+    const texto = sessao.fila[0].front;
+    if (audioAtual) audioAtual.pause();
+    audioAtual = new Audio(`/api/tts?text=${encodeURIComponent(texto)}${lento ? '&lento=1' : ''}`);
+    audioAtual.addEventListener('error', () => Studio.toast('Não foi possível gerar o áudio.'));
+    audioAtual.play().catch(() => {});
+}
+
+// clicar nos botões não pode virar nem arrastar a carta
+['click', 'pointerdown'].forEach((ev) => $('fcAudio').addEventListener(ev, (e) => e.stopPropagation()));
+$('fcSpeak').addEventListener('click', () => falar(false));
+$('fcSpeakSlow').addEventListener('click', () => falar(true));
+
+$('ttsToggle').addEventListener('change', (e) => {
+    if (!deck) return;
+    localStorage.setItem(ttsKey(), e.target.checked ? '1' : '0');
+    aplicarTts();
+});
+
+const ttsToggle = document.getElementById('ttsToggle');
+const ttsSequencial = document.getElementById('ttsSequencial');
     /* ======================================================
        Início
     ====================================================== */

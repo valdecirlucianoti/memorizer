@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../config/database');
 const { requireAuth, requirePerfil } = require('../utils/middleware');
-
+const { sintetizar } = require('../services/tts');
 const router = express.Router();
 
 /*
@@ -44,6 +44,21 @@ router.post('/eventos', async (req, res) => {
         console.error('Erro em POST /api/eventos:', erro);
         return res.status(500).json({ erro: 'Erro ao registrar evento.' });
     }
+});
+
+router.get('/tts', async (req, res) => {
+  const texto = String(req.query.text || '').trim();
+  if (!texto || texto.length > 300) {
+    return res.status(400).json({ erro: 'Texto inválido (máx. 300 caracteres).' });
+  }
+  try {
+    const audio = await sintetizar(texto, req.query.lento === '1' ? 1.4 : 1);
+    res.set({ 'Content-Type': 'audio/wav', 'Cache-Control': 'private, max-age=86400' });
+    res.send(audio);
+  } catch (e) {
+    console.error('TTS:', e);
+    res.status(500).json({ erro: 'Não consegui gerar o áudio.' });
+  }
 });
 
 // Criar um novo deck
