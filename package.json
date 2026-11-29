@@ -5,7 +5,7 @@
   "description": "Site para treinar qualquer coisa: flash cards, jogo de palavras, pontuação e ranking",
   "main": "app.js",
   "scripts": {
-    "start": "nodemon bin/www",
+    "start": "node bin/www",
     "dev": "nodemon bin/www",
     "migrate": "node ./database/migrate.js"
   },
