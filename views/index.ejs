@@ -87,7 +87,8 @@
     /* ---------- Dados de exemplo ---------- */
 
     const demo = {
-        modes: [
+        
+modes: [
             {
                 id: 'flashcards', name: 'Flash cards', href: '/flashcards', icon: 'cards', color: 'var(--c-cards)', available: true,
                 desc: 'Vire as cartas, teste a memória e revise no ritmo certo.',
@@ -102,8 +103,49 @@
                 id: 'quiz', name: 'Quiz', href: '#', icon: 'target', color: 'var(--c-quiz)', available: false,
                 desc: 'Perguntas de múltipla escolha sobre qualquer assunto que você cadastrar.',
                 stats: []
+            },
+            {
+                id: 'prova', name: 'Prova', href: '#', icon: 'target', color: 'var(--c-test)', available: false,
+                desc: 'Resolução de exercícios de múltipla escolha.',
+                stats: []
+            },
+            {
+                id: 'chat', name: 'Chat', href: '#', icon: 'target', color: 'var(--c-chat)', available: false,
+                desc: 'Realização de conversações.',
+                stats: []
+            },
+            {
+                id: 'meet', name: 'Meet', href: '#', icon: 'target', color: 'var(--c-meet)', available: false,
+                desc: 'Videochamadas para praticar conversação.',
+                stats: []
+            },
+            {
+                id: 'guess', name: 'Adivinhação', href: '#', icon: 'target', color: 'var(--c-guess)', available: false,
+                desc: 'Descubra palavras ou conceitos por meio de dicas.',
+                stats: []
+            },
+            {
+                id: 'associacao', name: 'Associação', href: '#', icon: 'target', color: 'var(--c-associacao)', available: false,
+                desc: 'Relacione palavras, conceitos, imagens e definições.',
+                stats: []
+            },
+            {
+                id: 'auditiva', name: 'Compreensão auditiva', href: '#', icon: 'target', color: 'var(--c-auditiva)', available: false,
+                desc: 'Ouça palavras e frases e teste sua capacidade de compreensão.',
+                stats: []
+            },
+            {
+                id: 'escrita', name: 'Escrita', href: '#', icon: 'target', color: 'var(--c-escrita)', available: false,
+                desc: 'Pratique escrevendo respostas, palavras e frases sobre os assuntos estudados.',
+                stats: []
+            },
+            {
+                id: 'verdadeiro-falso', name: 'Verdadeiro ou falso', href: '#', icon: 'target', color: 'var(--c-verdadeiro-falso)', available: false,
+                desc: 'Analise afirmações e identifique se são verdadeiras ou falsas.',
+                stats: []
             }
         ],
+
         recent: [
             { title: 'Inglês: vocabulário do dia a dia', detail: 'Flash cards · 5 de 8 cartas', icon: 'cards', color: 'var(--c-cards)', progress: 62, href: '/flashcards?deck=ingles' },
             { title: 'Redes e infraestrutura', detail: 'Flash cards · 2 de 8 cartas', icon: 'cards', color: 'var(--c-cards)', progress: 25, href: '/flashcards?deck=redes' },
