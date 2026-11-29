@@ -73,6 +73,18 @@ router.post('/decks', async (req, res) => {
             return res.status(400).json({ erro: 'Informe o título do deck.' });
         }
 
+        if (title.length > 100) {
+            return res.status(400).json({ erro: 'O título deve ter no máximo 100 caracteres.' });
+        }
+
+        if (content.length > 500) {
+            return res.status(400).json({ erro: 'A descrição deve ter no máximo 500 caracteres.' });
+        }
+
+        if (typeof color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(color)) {
+            return res.status(400).json({ erro: 'Cor inválida.' });
+        }
+
         // Insere um novo deck na tabela study_items (type='deck')
         const novoDeck = await db.query(`
             INSERT INTO study_items (user_id, type, title, content, metadata)
@@ -97,7 +109,7 @@ router.post('/decks', async (req, res) => {
 // salvarCartao() em views/flashcards.ejs
 router.post('/decks/:deckId/cartoes', async (req, res) => {
     try {
-        const { id: userId, perfil } = req.session.user;
+        const { id: userId } = req.session.user;        
         const { deckId } = req.params;
         const front = req.body.front ? String(req.body.front).trim() : '';
         const back = req.body.back ? String(req.body.back).trim() : '';
@@ -108,15 +120,12 @@ router.post('/decks/:deckId/cartoes', async (req, res) => {
 
         // 1. Verifica se o deck existe e pertence ao usuário
         const resDeck = await db.query(
-            "SELECT id, user_id FROM study_items WHERE id = $1 AND type = 'deck'",
-            [deckId]
+            "SELECT id FROM study_items WHERE id = $1 AND user_id = $2 AND type = 'deck'",
+            [deckId, userId]
         );
-        const deck = resDeck.rows[0];
-        if (!deck) {
+
+        if (resDeck.rows.length === 0) {
             return res.status(404).json({ erro: 'Deck não encontrado.' });
-        }
-        if (deck.user_id !== userId && perfil !== 'admin') {
-            return res.status(403).json({ erro: 'Sem permissão para alterar este deck.' });
         }
 
         // 2. Insere o cartão na tabela study_items (type='flashcard')

@@ -15,6 +15,14 @@ const loginLimiter = rateLimit({
     message: 'Muitas tentativas de login. Aguarde 15 minutos e tente novamente.'
 });
 
+const registerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 1,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: 'Muitas tentativas de cadastro. Aguarde 15 minutos e tente novamente.'
+});
+
 // Tela de Login
 router.get('/login', guestOnly, (req, res) => {
     res.render('login', { erro: null, error: null, email: '' });
@@ -113,7 +121,7 @@ router.get('/register', guestOnly, (req, res) => {
 });
 
 // Processa register (todo novo usuário entra como perfil 'free')
-router.post('/register', guestOnly, async (req, res) => {
+router.post('/register', registerLimiter, guestOnly, async (req, res) => {
     const name = req.body.name ? String(req.body.name).trim() : '';
     const email = req.body.email ? String(req.body.email).trim().toLowerCase() : '';
     const password = req.body.password ? String(req.body.password) : '';
