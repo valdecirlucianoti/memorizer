@@ -14,6 +14,10 @@ const { carregarUsuario } = require('./utils/middleware'); // importe lá em cim
 
 const app = express();
 
+if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+}
+
 app.disable('x-powered-by');
 app.use(helmet());
 
