@@ -226,8 +226,8 @@ router.post('/register', guestOnly, async (req, res) => {
 });
 
 // Encerra sessão
-router.get('/logout', (req, res) => {
-    req.session.destroy(() => {
+router.post('/logout', (req, res) => {
+        req.session.destroy(() => {
         res.clearCookie('connect.sid');
         res.redirect('/login');
     });

@@ -7,9 +7,12 @@
 
 <script type="application/json" id="studioData"><%- JSON.stringify(locals.studio || null).replace(/</g, '\\u003c') %></script>
 <script src="/bootstrap/js/bootstrap.bundle.min.js"></script>
+
 <% if (typeof studio !== 'undefined' && studio) { %>
     <script type="application/json" id="studioData">
         <%- JSON.stringify(studio) %>
     </script>
 <% } %>
+
+<script src="/javascripts/csrf.js"></script>
 <script src="/javascripts/studio.js"></script>

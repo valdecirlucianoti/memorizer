@@ -63,7 +63,10 @@
             console.info(cartao.front+": front" + cartao.back + ": back")
             const resp = await fetch(`/api/decks/${deckId}/cartoes`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-csrf-token': obterTokenCSRF()
+                },
                 body: JSON.stringify({ front: cartao.front, back: cartao.back })
             });
 
@@ -467,10 +470,17 @@
 
             try {
                 const resp = await fetch('/api/decks', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name: nome, description: description, color: cor })
-                });
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-csrf-token': obterTokenCSRF()
+                },
+                body: JSON.stringify({
+                    name: nome,
+                    description: description,
+                    color: cor
+                })
+            });
 
                 if (!resp.ok) {
                     const err = await resp.json().catch(() => ({}));

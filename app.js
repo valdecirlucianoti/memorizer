@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const session = require('express-session');
 const helmet = require('helmet');
+const { csrfSync } = require('csrf-sync');
 
 // Importando os arquivos de rotas
 const authRouter = require('./routes/auth');   // Login/Register
@@ -45,6 +46,26 @@ app.use(session({
         maxAge: 1000 * 60 * 60 * 24
     }
 }));
+
+const {
+    generateToken,
+    csrfSynchronisedProtection
+} = csrfSync({
+    getTokenFromRequest: (req) => {
+        if (req.is('application/x-www-form-urlencoded')) {
+            return req.body._csrf;
+        }
+
+        return req.headers['x-csrf-token'];
+    }
+});
+
+app.use((req, res, next) => {
+    res.locals.csrfToken = generateToken(req);
+    next();
+});
+
+app.use(csrfSynchronisedProtection);
 
 app.use(carregarUsuario); 
 

@@ -327,10 +327,13 @@
 
     try {
         const resposta = await fetch('/api/eventos', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(evento)
-        });
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'x-csrf-token': obterTokenCSRF()
+        },
+        body: JSON.stringify(evento)
+    });
 
         if (!resposta.ok) {
             const erro = await resposta.json();

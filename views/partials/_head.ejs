@@ -6,6 +6,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f3ee">
+
+    <% if (locals.csrfToken) { %>
+        <meta name="csrf-token" content="<%= csrfToken %>">
+    <% } %>
+
     <title><%= locals.title ? title + ' · memorizer' : 'memorizer' %></title>
 
     <!-- Aplica o tema salvo antes da página aparecer (evita piscar) -->
