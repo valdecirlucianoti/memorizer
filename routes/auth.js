@@ -2,8 +2,18 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../config/database');
 const { guestOnly } = require('../utils/middleware');
+const { rateLimit } = require('express-rate-limit');
+
 const router = express.Router();
 const CORES_AVATAR = ['#ff6a3d', '#5b6cff', '#12b886', '#f59f00', '#e64980'];
+
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutos
+    limit: 10,                // máximo de 10 tentativas
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: 'Muitas tentativas de login. Aguarde 15 minutos e tente novamente.'
+});
 
 // Tela de Login
 router.get('/login', guestOnly, (req, res) => {
@@ -11,7 +21,7 @@ router.get('/login', guestOnly, (req, res) => {
 });
 
 // Processa Login
-router.post('/login', guestOnly, async (req, res) => {
+router.post('/login', loginLimiter, guestOnly, async (req, res) => {
     const email = req.body.email ? String(req.body.email).trim().toLowerCase() : '';
     const password = req.body.password ? String(req.body.password) : '';
 
@@ -51,7 +61,7 @@ router.post('/login', guestOnly, async (req, res) => {
             });
         }
 
-        req.session.user = {
+        const dadosUsuario = {
             id: user.id,
             name: user.name,
             email: user.email,
@@ -62,7 +72,31 @@ router.post('/login', guestOnly, async (req, res) => {
             acessoTelasExtras: Boolean(user.acesso_telas_extras)
         };
 
-        return res.redirect('/');
+        req.session.regenerate((erro) => {
+            if (erro) {
+                console.error('Erro ao regenerar sessão:', erro);
+                return res.status(500).render('login', {
+                    erro: 'Erro interno ao entrar. Tente novamente.',
+                    error: 'Erro interno ao entrar. Tente novamente.',
+                    email
+                });
+            }
+
+            req.session.user = dadosUsuario;
+
+            req.session.save((erro) => {
+                if (erro) {
+                    console.error('Erro ao salvar sessão:', erro);
+                    return res.status(500).render('login', {
+                        erro: 'Erro interno ao entrar. Tente novamente.',
+                        error: 'Erro interno ao entrar. Tente novamente.',
+                        email
+                    });
+                }
+
+                return res.redirect('/');
+            });
+        });
     } catch (erro) {
         console.error('Erro no login:', erro);
         return res.status(500).render('login', {

@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const session = require('express-session');
+const helmet = require('helmet');
 
 // Importando os arquivos de rotas
 const authRouter = require('./routes/auth');   // Login/Register
@@ -9,6 +10,9 @@ const apiRouter = require('./routes/api');     // Dados JSON (eventos, decks)
 const { carregarUsuario } = require('./utils/middleware'); // importe lá em cima
 
 const app = express();
+
+app.disable('x-powered-by');
+app.use(helmet());
 
 // Configuração da View Engine (EJS)
 app.set('views', path.join(__dirname, 'views'));
@@ -22,11 +26,24 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Configuração da Sessão
+const sessionSecret = process.env.SESSION_SECRET;
+
+if (!sessionSecret || sessionSecret.length < 64) {
+    throw new Error(
+        'SESSION_SECRET não configurada ou inválida. Confira o arquivo .env.'
+    );
+}
+
 app.use(session({
-    secret: process.env.SESSION_SECRET || 'chave-secreta-memorizer',
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: false,
-    cookie: { httpOnly: true, maxAge: 1000 * 60 * 60 * 24 }
+    cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 1000 * 60 * 60 * 24
+    }
 }));
 
 app.use(carregarUsuario); 
