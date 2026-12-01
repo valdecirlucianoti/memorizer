@@ -23,6 +23,7 @@ router.get('/', async (req, res) => {
 router.get('/flashcards', async (req, res) => {
     try {
         const userId = req.session.user.id;
+        const userProfile = req.session.user
         const studio = await montarStudio(userId);
 
         // 1. Busca todos os decks do usuário
@@ -48,14 +49,14 @@ router.get('/flashcards', async (req, res) => {
                 .map((c) => ({ id: c.id, front: c.front, back: c.back }))
         }));
 
-        // Se quiser testar, descomente o console.log abaixo e veja no terminal:
-        // console.log(JSON.stringify(decks, null, 2));
-
         res.render('flashcards', {
             studio,
             pageData: {
                 decks,
-                deckAtual: decks[0] ? decks[0].id : null
+                currentDeckId: decks[0] ? decks[0].id : null
+            },
+            user: {
+                profile: req.session.user.perfil
             }
         });
     } catch (erro) {
@@ -63,28 +64,6 @@ router.get('/flashcards', async (req, res) => {
         res.status(500).send('Erro ao carregar flashcards.');
     }
 });
-
-/*router.get('/flashcards', (req, res) => {
-    res.render('flashcards', {
-        pageData: {
-            deckAtual: 'teste',
-            decks: [
-                {
-                    id: 'teste',
-                    name: 'Meu deck de teste',
-                    description: 'Cartas que eu mesmo cadastrei.',
-                    color: '#5b6cff',
-                    cards: [
-                        { id: 1, front: 'Capital da França?', back: 'Paris' },
-                        { id: 2, front: '2 + 2', back: '4' },
-                        { id: 3, front: 'Quem pintou a Mona Lisa?', back: 'Leonardo da Vinci' }
-                    ]
-                }
-            ]
-        }
-    });
-});
-*/
 
 router.get('/palavras', (req, res) => {
     res.render('palavras');

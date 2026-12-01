@@ -1,6 +1,6 @@
 {
   "name": "memorize",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Site para treinar qualquer coisa: flash cards, jogo de palavras, pontuação e ranking",
   "main": "app.js",

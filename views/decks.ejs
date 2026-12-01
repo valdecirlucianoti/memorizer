@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<%- include('partials/_head', { title: 'Biblioteca de decks', css: 'decks' }) %>
+<body>
+<%- include('partials/_icons') %>
+
+<div class="studio-shell">
+    <%- include('partials/_sidebar', { active: 'decks' }) %>
+
+    <div class="studio-main">
+        <%- include('partials/_topbar', { title: 'Biblioteca', subtitle: 'Escolha um deck para estudar ou gerencie os seus' }) %>
+
+        <main class="studio-content">
+
+            <!-- Filtros -->
+            <section class="lib-toolbar s-card" aria-label="Filtros da biblioteca">
+                <div class="lib-tabs" id="libTabs" role="group" aria-label="Origem dos decks">
+                    <button type="button" class="lib-tab is-active" data-tab="all" aria-pressed="true">
+                        Todos <span class="lib-count" data-count="all">0</span>
+                    </button>
+                    <button type="button" class="lib-tab" data-tab="mine" aria-pressed="false">
+                        Meus decks <span class="lib-count" data-count="mine">0</span>
+                    </button>
+                    <button type="button" class="lib-tab" data-tab="community" aria-pressed="false">
+                        Comunidade <span class="lib-count" data-count="community">0</span>
+                    </button>
+                    <button type="button" class="lib-tab" data-tab="system" aria-pressed="false">
+                        Sistema <span class="lib-count" data-count="system">0</span>
+                    </button>
+                </div>
+
+                <div class="lib-filters">
+                    <div class="lib-search">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <input type="search" class="form-control" id="libSearch"
+                               placeholder="Buscar por nome ou descrição" aria-label="Buscar decks">
+                    </div>
+                    <select class="form-select" id="libLevel" aria-label="Filtrar por nível">
+                        <option value="">Todos os níveis</option>
+                        <option value="A1">A1 — Iniciante</option>
+                        <option value="A2">A2 — Básico</option>
+                        <option value="B1">B1 — Intermediário</option>
+                        <option value="B2">B2 — Intermediário superior</option>
+                        <option value="C1">C1 — Avançado</option>
+                        <option value="C2">C2 — Proficiente</option>
+                    </select>
+                    <button type="button" class="btn btn-primary" id="btnNewDeck">
+                        <svg class="ic"><use href="#i-plus"/></svg> Novo deck
+                    </button>
+                </div>
+            </section>
+
+            <!-- Faixa do conteúdo do sistema (aparece só na aba Sistema) -->
+            <div class="lib-chips" id="tierChips" role="group" aria-label="Filtrar conteúdo do sistema" hidden></div>
+
+            <!-- Decks -->
+            <section aria-labelledby="gridTitle">
+                <h2 class="visually-hidden" id="gridTitle">Decks</h2>
+                <div class="row g-3 row-cols-1 row-cols-md-2 row-cols-xl-3" id="deckGrid"></div>
+                <div class="lib-empty s-card" id="libEmpty" hidden></div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<!-- Painel de gerenciamento: cartões do deck -->
+<div class="offcanvas offcanvas-end lib-manage" tabindex="-1" id="manageCanvas" aria-labelledby="manageTitle">
+    <div class="offcanvas-header">
+        <div class="min-w-0">
+            <h2 class="offcanvas-title fs-5 text-truncate" id="manageTitle">Deck</h2>
+            <p class="text-muted small mb-0" id="manageMeta"></p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fechar"></button>
+    </div>
+
+    <div class="offcanvas-body">
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <a class="btn btn-primary btn-sm" id="manageStudy" href="#">Estudar este deck</a>
+            <button type="button" class="btn btn-soft btn-sm" id="manageEditInfo">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Editar informações
+            </button>
+        </div>
+
+        <h3 class="fs-6 fw-bold">Adicionar cartão</h3>
+        <div class="row g-2 mb-2">
+            <div class="col-12 col-md-6">
+                <label class="form-label small" for="mcFront">Frente (pergunta)</label>
+                <textarea class="form-control" id="mcFront" rows="2" maxlength="300"></textarea>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label small" for="mcBack">Verso (resposta)</label>
+                <textarea class="form-control" id="mcBack" rows="2" maxlength="300"></textarea>
+            </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <small class="text-danger" id="mcAddError" role="alert"></small>
+            <button type="button" class="btn btn-primary btn-sm" id="mcAdd">Adicionar cartão</button>
+        </div>
+
+        <details class="lib-import mb-4">
+            <summary>Importar vários cartões</summary>
+            <p class="small text-muted mt-2 mb-2">
+                Uma linha por cartão, no formato <code>frente;verso</code>. A linha de cabeçalho
+                (como <code>inglês;tradução</code>) é ignorada.
+            </p>
+            <textarea class="form-control font-monospace mb-2" id="mcBulk" rows="5"
+                      aria-label="Cartões para importar" placeholder="hi;oi&#10;hello;olá&#10;good morning;bom dia"></textarea>
+            <input class="form-control mb-2" type="file" id="mcFile" accept=".csv,.txt" aria-label="Escolher arquivo CSV">
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-soft btn-sm" id="mcImport">Importar cartões</button>
+                <small class="text-muted" id="mcImportStatus" aria-live="polite"></small>
+            </div>
+        </details>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h3 class="fs-6 fw-bold mb-0">Cartões <span class="text-muted fw-normal" id="mcTotal"></span></h3>
+            <input type="search" class="form-control form-control-sm w-auto" id="mcSearch"
+                   placeholder="Buscar nos cartões" aria-label="Buscar nos cartões">
+        </div>
+        <ul class="mc-list" id="mcList"></ul>
+
+        <section class="lib-danger mt-4" aria-labelledby="dangerTitle">
+            <h3 class="fs-6 fw-bold" id="dangerTitle">Excluir deck</h3>
+            <p class="small text-muted" id="dangerText"></p>
+            <button type="button" class="btn btn-outline-danger btn-sm" id="btnDeleteDeck">Excluir deck</button>
+        </section>
+    </div>
+</div>
+
+<!-- Criar / editar deck -->
+<div class="modal fade" id="deckFormModal" tabindex="-1" aria-labelledby="deckFormTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form class="modal-content" id="deckForm" novalidate>
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <h2 class="modal-title fs-5" id="deckFormTitle">Novo deck</h2>
+                    <p class="text-muted small mb-0" id="deckFormSub">Dê um nome ao deck e escolha quem pode estudá-lo.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-bold" for="deckName">Nome do deck</label>
+                    <input type="text" class="form-control" id="deckName" maxlength="100"
+                           placeholder="Ex.: Phrasal verbs para conversação">
+                    <div class="invalid-feedback">Escreva o nome do deck.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold" for="deckDescription">Descrição</label>
+                    <textarea class="form-control" id="deckDescription" rows="3" maxlength="500"
+                              placeholder="Descreva o conteúdo e o objetivo deste deck."></textarea>
+                    <div class="invalid-feedback">Descreva o conteúdo do deck.</div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-bold" for="deckColor">Cor</label>
+                        <input type="color" class="form-control form-control-color w-100" id="deckColor" value="#5b6cff">
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <label class="form-label fw-bold" for="deckLevel">Nível (CEFR)</label>
+                        <select class="form-select" id="deckLevel">
+                            <option value="DF" selected>Não definido</option>
+                            <option value="A1">A1 — Iniciante</option>
+                            <option value="A2">A2 — Básico</option>
+                            <option value="B1">B1 — Intermediário</option>
+                            <option value="B2">B2 — Intermediário superior</option>
+                            <option value="C1">C1 — Avançado</option>
+                            <option value="C2">C2 — Proficiente</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-1">
+                    <label class="form-label fw-bold" for="deckVisibility">Quem pode ver</label>
+                    <select class="form-select" id="deckVisibility">
+                        <option value="private" selected>Privado — somente eu</option>
+                        <option value="public">Público — comunidade gratuita</option>
+                        <% if (locals.user && locals.user.profile === 'admin') { %>
+                        <optgroup label="Conteúdo oficial do sistema">
+                            <option value="system_free">Sistema — gratuito</option>
+                            <option value="system_vip1">Sistema — VIP 1</option>
+                            <option value="system_vip2">Sistema — VIP 2</option>
+                            <option value="system_promotional">Sistema — promocional</option>
+                        </optgroup>
+                        <% } %>
+                    </select>
+                    <div class="form-text" id="deckVisibilityHelp"></div>
+                </div>
+
+                <input type="hidden" id="deckAccessLevel" value="free">
+                <div class="text-danger small mt-3" id="deckFormError" role="alert"></div>
+            </div>
+
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary" id="deckFormSubmit">Criar deck</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<%- include('partials/_scripts') %>
+
+<!--
+    DADOS DA TELA (opcional): a rota envia `pageData`. Sem ele, o script usa decks de exemplo
+    e simula as alterações só na memória (nada é salvo).
+    {
+      decks: [{ id, name, description, color, level, visibility, ownerName,
+                isMine, canEdit, cardCount }]
+    }
+    O servidor já entrega só os decks que o perfil pode ver (veja services/deckAccess.js).
+-->
+<script type="application/json" id="pageData"><%- JSON.stringify(locals.pageData || null).replace(/</g, '\\u003c') %></script>
+<script src="/javascripts/decks.js" defer></script>
+</body>
+</html>

@@ -59,8 +59,7 @@
         PRODUÇÃO: salvar um cartão novo
         ====================================================== */
         async function salvarCartao(deckId, cartao) {
-            console.info("entrei")
-            console.info(cartao.front+": front" + cartao.back + ": back")
+      
             const resp = await fetch(`/api/decks/${deckId}/cartoes`, {
                 method: 'POST',
                 headers: {

@@ -185,35 +185,229 @@
 
 <!-- Novo deck -->
 <div class="modal fade" id="deckModal" tabindex="-1" aria-labelledby="deckModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <form class="modal-content" id="formNovoDeck">
+
             <div class="modal-header border-0 pb-0">
-                <h2 class="modal-title fs-5" id="deckModalTitle">Novo deck</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                <div>
+                    <h2 class="modal-title fs-5" id="deckModalTitle">Novo deck</h2>
+                    <p class="text-muted small mb-0">
+                        Crie seu deck e defina como ele será disponibilizado.
+                    </p>
+                </div>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
+
             <div class="modal-body">
+
+                <!-- INFORMAÇÕES BÁSICAS -->
+                <h3 class="fs-6 fw-bold mb-3">Informações básicas</h3>
+
                 <div class="mb-3">
-                    <label class="form-label fw-bold" for="newDeckName">Nome do deck</label>
-                    <input type="text" class="form-control" id="newDeckName" name="name" maxlength="100">
-                    <div class="invalid-feedback">Escreva o nome do deck.</div>
+                    <label class="form-label fw-bold" for="newDeckName">
+                        Nome do deck
+                    </label>
+                    <input type="text" class="form-control"
+                           id="newDeckName" name="name"
+                           maxlength="100" required
+                           placeholder="Ex.: Inglês para iniciantes">
+                    <div class="invalid-feedback">
+                        Escreva o nome do deck.
+                    </div>
                 </div>
+
                 <div class="mb-3">
-                    <label class="form-label fw-bold" for="newDeckdescription">Nome do deck</label>
-                    <input type="text" class="form-control" id="newDeckdescription" name="description" maxlength="100">
-                    <div class="invalid-feedback">Descreva o conteúdo.</div>
+                    <label class="form-label fw-bold" for="newDeckdescription">
+                        Descrição
+                    </label>
+                    <textarea class="form-control"
+                              id="newDeckdescription"
+                              name="description"
+                              maxlength="500"
+                              rows="3" required
+                              placeholder="Descreva o conteúdo e o objetivo deste deck."></textarea>
+                    <div class="invalid-feedback">
+                        Descreva o conteúdo do deck.
+                    </div>
                 </div>
-                <div class="mb-1">
-                    <label class="form-label fw-bold" for="newDeckColor">Cor</label>
-                    <input type="color" class="form-control form-control-color" id="newDeckColor" name="color" value="#5b6cff">
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold" for="newDeckColor">
+                        Cor de identificação
+                    </label>
+                    <input type="color"
+                           class="form-control form-control-color"
+                           id="newDeckColor" name="color"
+                           value="#5b6cff">
                 </div>
+
+                <hr>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold" for="deckLevel">
+                        Nível de proficiência (CEFR)
+                    </label>
+
+                    <select class="form-select" id="deckLevel" name="level" required>
+                        <option value="" selected disabled>Selecione o nível</option>
+                        <option value="DF" selected>Não definido / Não se aplica</option>
+                        <option value="A1">A1 — Iniciante</option>
+                        <option value="A2">A2 — Básico</option>
+                        <option value="B1">B1 — Intermediário</option>
+                        <option value="B2">B2 — Intermediário superior</option>
+                        <option value="C1">C1 — Avançado</option>
+                        <option value="C2">C2 — Proficiente</option>
+                    </select>
+
+                    <div class="invalid-feedback">
+                        Selecione o nível do deck.
+                    </div>
+                </div>
+
+                <!-- VISIBILIDADE -->
+                <h3 class="fs-6 fw-bold mb-2">Visibilidade do deck</h3>
+                <p class="text-muted small">
+                    Escolha quem poderá encontrar e estudar este deck.
+                </p>
+
+                <div class="d-grid gap-2 mb-4">
+
+                    <!-- PRIVADO -->
+                    <label class="border rounded-3 p-3 d-flex gap-3 align-items-start"
+                        for="deckVisibilityPrivate">
+
+                        <input class="form-check-input mt-1" type="radio" name="visibility" id="deckVisibilityPrivate" value="private" checked>
+
+                        <span>
+                            <strong class="d-block">Privado — somente eu</strong>
+                            <small class="text-muted">
+                                Disponível somente na sua biblioteca.
+                                Outros usuários não poderão acessar o deck.
+                            </small>
+                        </span>
+                    </label>
+
+                    <!-- PÚBLICO / COMUNIDADE -->
+                    <label class="border rounded-3 p-3 d-flex gap-3 align-items-start"
+                        for="deckVisibilityPublic">
+
+                        <input class="form-check-input mt-1" type="radio" name="visibility" id="deckVisibilityPublic" value="public">
+
+                        <span>
+                            <strong class="d-block">Público — comunidade gratuita</strong>
+                            <small class="text-muted">
+                                Outros usuários poderão encontrar e estudar este deck gratuitamente.
+                            </small>
+                        </span>
+                    </label>
+
+                    <% if (locals.user && locals.user.profile === 'admin') { %>
+
+                        <hr class="my-2">
+
+                        <div class="small fw-bold text-primary">
+                            <i class="bi bi-shield-lock me-1"></i>
+                            CONTEÚDOS OFICIAIS DO SISTEMA
+                        </div>
+
+                        <!-- SISTEMA GRATUITO -->
+                        <label class="border border-primary rounded-3 p-3 d-flex gap-3 align-items-start"
+                            for="deckVisibilitySystemFree">
+
+                            <input class="form-check-input mt-1"
+                                type="radio"
+                                name="visibility"
+                                id="deckVisibilitySystemFree"
+                                value="system_free">
+
+                            <span>
+                                <strong class="d-block">Sistema — gratuito</strong>
+                                <small class="text-muted">
+                                    Conteúdo oficial gratuito, disponível para todos os usuários.
+                                </small>
+                            </span>
+                        </label>
+
+                        <!-- SISTEMA VIP 1 -->
+                        <label class="border border-primary rounded-3 p-3 d-flex gap-3 align-items-start"
+                            for="deckVisibilitySystemVip1">
+
+                            <input class="form-check-input mt-1"
+                                type="radio"
+                                name="visibility"
+                                id="deckVisibilitySystemVip1"
+                                value="system_vip1">
+
+                            <span>
+                                <strong class="d-block">Sistema — VIP 1</strong>
+                                <small class="text-muted">
+                                    Conteúdo oficial disponível para assinantes VIP 1 e VIP 2.
+                                </small>
+                            </span>
+                        </label>
+
+                        <!-- SISTEMA VIP 2 -->
+                        <label class="border border-primary rounded-3 p-3 d-flex gap-3 align-items-start"
+                            for="deckVisibilitySystemVip2">
+
+                            <input class="form-check-input mt-1"
+                                type="radio"
+                                name="visibility"
+                                id="deckVisibilitySystemVip2"
+                                value="system_vip2">
+
+                            <span>
+                                <strong class="d-block">Sistema — VIP 2</strong>
+                                <small class="text-muted">
+                                    Conteúdo oficial exclusivo para assinantes VIP 2.
+                                </small>
+                            </span>
+                        </label>
+
+                        <!-- SISTEMA PROMOCIONAL -->
+                        <label class="border border-primary rounded-3 p-3 d-flex gap-3 align-items-start"
+                            for="deckVisibilitySystemPromotional">
+
+                            <input class="form-check-input mt-1"
+                                type="radio"
+                                name="visibility"
+                                id="deckVisibilitySystemPromotional"
+                                value="system_promotional">
+
+                            <span>
+                                <strong class="d-block">Sistema — promocional</strong>
+                                <small class="text-muted">
+                                    Conteúdo oficial liberado temporariamente conforme as regras de uma campanha.
+                                </small>
+                            </span>
+                        </label>
+
+                    <% } %>
+
+                </div>
+
+                <hr>
+
+                <!-- Usuário comum: gratuito automaticamente -->
+                <input type="hidden" id="deckAccessLevel" name="accessLevel" value="free">
             </div>
+
             <div class="modal-footer border-0 pt-0">
-                <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary" id="saveDeck">Criar deck</button>
+                <button type="button" class="btn btn-soft"
+                        data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <button type="submit" class="btn btn-primary" id="saveDeck">
+                    Criar deck
+                </button>
             </div>
+
         </form>
     </div>
 </div>
+
 
 <%- include('partials/_scripts') %>
 
