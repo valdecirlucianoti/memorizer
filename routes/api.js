@@ -61,86 +61,8 @@ router.get('/tts', async (req, res) => {
   }
 });
 
-// Criar um novo deck
-router.post('/decks', async (req, res) => {
-    try {
-        const { id: userId } = req.session.user;
-        const title = req.body.name ? String(req.body.name).trim() : '';
-        const content = req.body.description ? String(req.body.description).trim() : '';
-        const color = req.body.color || '#5b6cff'; // Cor padrão se não vier
-
-        if (!title) {
-            return res.status(400).json({ erro: 'Informe o título do deck.' });
-        }
-
-        if (title.length > 100) {
-            return res.status(400).json({ erro: 'O título deve ter no máximo 100 caracteres.' });
-        }
-
-        if (content.length > 500) {
-            return res.status(400).json({ erro: 'A descrição deve ter no máximo 500 caracteres.' });
-        }
-
-        if (typeof color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(color)) {
-            return res.status(400).json({ erro: 'Cor inválida.' });
-        }
-
-        // Insere um novo deck na tabela study_items (type='deck')
-        const novoDeck = await db.query(`
-            INSERT INTO study_items (user_id, type, title, content, metadata)
-            VALUES ($1, 'deck', $2, $3, $4)
-            RETURNING id, title, content, metadata
-        `, [userId, title, content, JSON.stringify({ color })]);
-
-        const deck = novoDeck.rows[0];
-        return res.status(201).json({
-            id: deck.id,
-            name: deck.title,
-            description: deck.content,
-            color: deck.metadata && deck.metadata.color ? deck.metadata.color : '#5b6cff',
-            cards: []
-        });
-    } catch (erro) {
-        console.error('Erro em POST /api/decks:', erro);
-        return res.status(500).json({ erro: 'Erro ao criar deck.' });
-    }
-});
-
-// salvarCartao() em views/flashcards.ejs
-router.post('/decks/:deckId/cartoes', async (req, res) => {
-    try {
-        const { id: userId } = req.session.user;        
-        const { deckId } = req.params;
-        const front = req.body.front ? String(req.body.front).trim() : '';
-        const back = req.body.back ? String(req.body.back).trim() : '';
-
-        if (!front || !back) {
-            return res.status(400).json({ erro: 'Informe a frente e o verso do cartão.' });
-        }
-
-        // 1. Verifica se o deck existe e pertence ao usuário
-        const resDeck = await db.query(
-            "SELECT id FROM study_items WHERE id = $1 AND user_id = $2 AND type = 'deck'",
-            [deckId, userId]
-        );
-
-        if (resDeck.rows.length === 0) {
-            return res.status(404).json({ erro: 'Deck não encontrado.' });
-        }
-
-        // 2. Insere o cartão na tabela study_items (type='flashcard')
-        const novoCartao = await db.query(`
-            INSERT INTO study_items (user_id, parent_id, type, title, content)
-            VALUES ($1, $2, 'flashcard', $3, $4)
-            RETURNING id, title AS front, content AS back
-        `, [userId, deckId, front, back]);
-
-        return res.status(201).json(novoCartao.rows[0]);
-    } catch (erro) {
-        console.error('Erro em POST /api/decks/:deckId/cartoes:', erro);
-        return res.status(500).json({ erro: 'Erro ao salvar cartão.' });
-    }
-});
+// Decks e cartões: veja routes/decks.js (regras de acesso por perfil)
+router.use('/decks', require('./decks'));
 
 // validarPalavra() em views/palavras.ejs
 // Resposta esperada: { ok: true, palavra } ou { ok: false, motivo }

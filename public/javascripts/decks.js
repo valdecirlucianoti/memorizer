@@ -14,12 +14,12 @@
     const bs = () => window.bootstrap;
 
     const VIS = {
-        private:            { label: 'Privado',      icon: 'bi-lock',        cls: 'text-bg-secondary', help: 'Só você vê este deck.' },
-        public:             { label: 'Comunidade',   icon: 'bi-people',      cls: 'text-bg-info',      help: 'Qualquer usuário pode encontrar e estudar este deck de graça.' },
-        system_free:        { label: 'Sistema grátis', icon: 'bi-patch-check', cls: 'text-bg-success',   help: 'Conteúdo oficial gratuito, disponível para todos os usuários.' },
-        system_vip1:        { label: 'VIP 1',        icon: 'bi-star',        cls: 'text-bg-warning',   help: 'Conteúdo oficial para assinantes VIP 1 e VIP 2.' },
-        system_vip2:        { label: 'VIP 2',        icon: 'bi-stars',       cls: 'text-bg-danger',    help: 'Conteúdo oficial exclusivo para assinantes VIP 2.' },
-        system_promotional: { label: 'Promocional',  icon: 'bi-gift',        cls: 'text-bg-primary',   help: 'Conteúdo oficial liberado por tempo limitado, conforme uma campanha.' }
+        private:            { label: 'Privado',        ico: 'i-lock',  help: 'Só você vê este deck.' },
+        public:             { label: 'Comunidade',     ico: 'i-users', help: 'Qualquer usuário pode encontrar e estudar este deck de graça.' },
+        system_free:        { label: 'Oficial grátis', ico: 'i-badge', help: 'Conteúdo oficial gratuito, disponível para todos os usuários.' },
+        system_vip1:        { label: 'VIP 1',          ico: 'i-star',  help: 'Conteúdo oficial para assinantes VIP 1 e VIP 2.' },
+        system_vip2:        { label: 'VIP 2',          ico: 'i-crown', help: 'Conteúdo oficial exclusivo para assinantes VIP 2.' },
+        system_promotional: { label: 'Promocional',    ico: 'i-gift',  help: 'Conteúdo oficial liberado por tempo limitado, conforme uma campanha.' }
     };
     const TIERS = ['system_free', 'system_vip1', 'system_vip2', 'system_promotional'];
     const MAX_LINHAS = 200; // cartões desenhados de uma vez na lista do painel
@@ -32,6 +32,9 @@
     try { injetado = JSON.parse($('pageData').textContent); } catch (e) { injetado = null; }
 
     const DEMO = !injetado;
+    const ADMIN_TELA = DEMO || (injetado && injetado.profile === 'admin');
+    const NIVEIS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'DF'];
+    const reduzMov = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const decks = injetado ? (injetado.decks || []).slice() : demoDecks();
 
     function demoDecks() {
@@ -53,7 +56,10 @@
     async function chamar(url, metodo, corpo) {
         const resp = await fetch(url, {
             method: metodo,
-            headers: corpo ? { 'Content-Type': 'application/json' } : undefined,
+            headers: Object.assign(
+                corpo ? { 'Content-Type': 'application/json' } : {},
+                metodo === 'GET' ? {} : { 'x-csrf-token': obterTokenCSRF() }
+            ),
             body: corpo ? JSON.stringify(corpo) : undefined
         });
         if (!resp.ok) {
@@ -108,19 +114,36 @@
         system: (d) => String(d.visibility).startsWith('system_')
     };
 
+    // Prateleiras da aba "Todos": grátis do sistema para todo mundo, premium só para quem tem acesso
+    const PRATELEIRAS = [
+        { id: 'free', titulo: 'Grátis do sistema', sub: 'Decks oficiais, liberados para todo mundo',
+          ico: 'i-badge', tone: 'var(--c-words)', vale: (v) => v === 'system_free', ver: 'system_free' },
+        { id: 'premium', titulo: 'Premium', sub: 'Conteúdo oficial do seu plano',
+          ico: 'i-crown', tone: 'var(--c-quiz)', vale: (v) => v === 'system_vip1' || v === 'system_vip2',
+          ver: '', soComItens: true }
+    ];
+
+    const semFiltro = () => estado.aba === 'all' && !estado.busca && !estado.nivel && !estado.tier;
+    const naPrateleira = (d) => PRATELEIRAS.some((p) => p.vale(d.visibility));
+    const porNome = (a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR');
+    const porNivelNome = (a, b) =>
+        (NIVEIS.indexOf(a.level || 'DF') - NIVEIS.indexOf(b.level || 'DF')) || porNome(a, b);
+
     function filtrar() {
         const q = norm(estado.busca);
+        const escondeDaGrade = semFiltro(); // as prateleiras já mostram esses decks
         return decks
             .filter((d) => abas[estado.aba](d)
+                && !(escondeDaGrade && naPrateleira(d))
                 && (!estado.nivel || d.level === estado.nivel)
                 && (estado.aba !== 'system' || !estado.tier || d.visibility === estado.tier)
                 && (!q || norm(`${d.name} ${d.description} ${d.ownerName}`).includes(q)))
-            .sort((a, b) => ((b.isMine ? 1 : 0) - (a.isMine ? 1 : 0)) || String(a.name).localeCompare(String(b.name), 'pt-BR'));
+            .sort((a, b) => ((b.isMine ? 1 : 0) - (a.isMine ? 1 : 0)) || porNome(a, b));
     }
 
-    function badgeVis(visibility) {
+    function pillVis(visibility) {
         const v = VIS[visibility] || VIS.private;
-        return `<span class="badge ${v.cls}"><i class="bi ${v.icon}" aria-hidden="true"></i> ${esc(v.label)}</span>`;
+        return `<span class="lib-pill"><svg class="ic" aria-hidden="true"><use href="#${v.ico}"/></svg>${esc(v.label)}</span>`;
     }
 
     function autorDe(d) {
@@ -129,37 +152,36 @@
         return d.ownerName ? `Criado por ${esc(d.ownerName)}` : 'Comunidade';
     }
 
-    function htmlDeck(d) {
+    function htmlDeck(d, i, trilho) {
         const total = Number(d.cardCount) || 0;
-        const nivel = d.level && d.level !== 'DF'
-            ? `<span class="badge rounded-pill text-bg-light border" title="Nível CEFR">${esc(d.level)}</span>` : '';
+        const nivel = d.level && d.level !== 'DF' ? `<span class="lib-pill" title="Nível CEFR">${esc(d.level)}</span>` : '';
         const estudar = total
-            ? `<a class="btn btn-primary btn-sm" href="/flashcards?deck=${encodeURIComponent(d.id)}">Estudar</a>`
+            ? `<a class="btn btn-primary btn-sm" href="/flashcards?deck=${encodeURIComponent(d.id)}"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> Estudar</a>`
             : `<span class="btn btn-primary btn-sm disabled" aria-disabled="true">Sem cartões</span>`;
         const gerenciar = d.canEdit
-            ? `<button type="button" class="btn btn-soft btn-sm" data-act="manage" data-id="${esc(d.id)}">
-                   <i class="bi bi-pencil-square" aria-hidden="true"></i> Gerenciar</button>`
+            ? `<button type="button" class="btn btn-soft btn-sm" data-act="manage" data-id="${esc(d.id)}" aria-label="Gerenciar ${esc(d.name)}">
+                   <svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>`
             : '';
 
-        return `
-        <div class="col">
-            <article class="lib-deck s-card" style="--dot:${esc(d.color || '#5b6cff')}">
-                <div class="lib-deck-head">
-                    <span class="lib-dot" aria-hidden="true"></span>
-                    <div class="min-w-0 flex-grow-1">
-                        <h3>${esc(d.name)}</h3>
-                        <small>${autorDe(d)}</small>
-                    </div>
+        const cartao = `
+            <article class="lib-deck s-card" style="--dot:${esc(d.color || '#5b6cff')};--i:${i}">
+                <div class="lib-cover">
+                    ${pillVis(d.visibility)}
                     ${nivel}
+                    <span class="lib-fan" aria-hidden="true"><i></i><i></i><i></i></span>
                 </div>
-                <p class="lib-deck-desc">${esc(d.description || 'Sem descrição.')}</p>
-                <div class="lib-meta">
-                    ${badgeVis(d.visibility)}
-                    <span class="text-muted small">${total} ${total === 1 ? 'cartão' : 'cartões'}</span>
+                <div class="lib-body">
+                    <h3>${esc(d.name)}</h3>
+                    <small class="lib-by">${autorDe(d)}</small>
+                    <p class="lib-deck-desc">${esc(d.description || 'Sem descrição.')}</p>
+                    <div class="lib-foot">
+                        <span class="lib-total"><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg>${total} ${total === 1 ? 'cartão' : 'cartões'}</span>
+                        <div class="lib-actions">${estudar}${gerenciar}</div>
+                    </div>
                 </div>
-                <div class="lib-actions">${estudar}${gerenciar}</div>
-            </article>
-        </div>`;
+            </article>`;
+
+        return trilho ? `<div class="lib-rail-item">${cartao}</div>` : `<div class="col">${cartao}</div>`;
     }
 
     function renderContagens() {
@@ -167,6 +189,10 @@
             const el = document.querySelector(`[data-count="${k}"]`);
             if (el) el.textContent = decks.filter(abas[k]).length;
         });
+        const oficiais = decks.filter((d) => d.visibility === 'system_free').length;
+        const meus = decks.filter((d) => d.isMine).length;
+        $('libSummary').textContent =
+            `${decks.length} ${decks.length === 1 ? 'deck disponível' : 'decks disponíveis'} · ${meus} seus · ${oficiais} oficiais grátis`;
     }
 
     function renderTiers() {
@@ -180,6 +206,39 @@
             `<button type="button" class="lib-chip" data-tier="${valor}" aria-pressed="${estado.tier === valor}">${esc(rotulo)}</button>`;
         box.innerHTML = chip('', 'Todos do sistema') + presentes.map((t) => chip(t, VIS[t].label)).join('');
         box.hidden = false;
+    }
+
+    function renderPrateleiras() {
+        const box = $('shelves');
+        if (!semFiltro()) { box.hidden = true; box.innerHTML = ''; return; }
+
+        const html = PRATELEIRAS.map((p) => {
+            const itens = decks.filter((d) => p.vale(d.visibility)).sort(porNivelNome);
+            if (!itens.length && p.soComItens) return '';
+
+            const corpo = itens.length
+                ? `<div class="lib-rail" role="list">${itens.map((d, i) => htmlDeck(d, i, true)).join('')}</div>`
+                : `<div class="lib-shelf-empty">
+                       <div><strong>Os decks oficiais gratuitos aparecem aqui.</strong>
+                       <p>Ainda não há nenhum publicado.</p></div>
+                       ${ADMIN_TELA ? '<button type="button" class="btn btn-soft btn-sm" data-act="publish-free">Publicar o primeiro</button>' : ''}
+                   </div>`;
+
+            return `
+            <section class="lib-shelf" aria-labelledby="shelf-${p.id}">
+                <div class="lib-shelf-head">
+                    <div class="lib-shelf-title" style="--tone:${p.tone}">
+                        <span class="lib-shelf-ico" aria-hidden="true"><svg class="ic"><use href="#${p.ico}"/></svg></span>
+                        <div><h3 id="shelf-${p.id}">${esc(p.titulo)}</h3><small>${esc(p.sub)}</small></div>
+                    </div>
+                    ${itens.length ? `<button type="button" class="lib-shelf-link" data-shelf="${p.id}">Ver todos (${itens.length})</button>` : ''}
+                </div>
+                ${corpo}
+            </section>`;
+        }).join('');
+
+        box.innerHTML = html;
+        box.hidden = !html;
     }
 
     function renderVazio(temFiltro) {
@@ -197,6 +256,10 @@
         } else if (estado.aba === 'community') {
             titulo = 'A comunidade ainda não compartilhou decks';
             texto = 'Quando alguém publicar um deck público, ele aparece aqui.';
+        } else if (estado.aba === 'all') {
+            titulo = 'Seus decks e os da comunidade aparecem aqui';
+            texto = 'Crie um deck seu ou explore as prateleiras acima.';
+            acao = '<button type="button" class="btn btn-primary" data-act="new">Criar um deck</button>';
         } else {
             titulo = 'Nenhum deck disponível';
             texto = 'Não há decks nesta categoria para o seu plano.';
@@ -206,15 +269,33 @@
 
     function renderGrid() {
         const itens = filtrar();
-        $('deckGrid').innerHTML = itens.map(htmlDeck).join('');
+        $('deckGrid').innerHTML = itens.map((d, i) => htmlDeck(d, i, false)).join('');
+        $('gridTitle').textContent = semFiltro()
+            ? 'Seus decks e da comunidade'
+            : (estado.aba === 'system' ? 'Conteúdo do sistema' : 'Resultados');
         const vazio = !itens.length;
         $('libEmpty').hidden = !vazio;
-        if (vazio) renderVazio(!!(estado.busca || estado.nivel || estado.tier));
+        // Na aba "Todos", se só existem decks de prateleira, não precisa do aviso de lista vazia
+        const soPrateleira = vazio && semFiltro() && decks.length > 0;
+        $('gridTitle').parentElement.hidden = soPrateleira;
+        if (vazio && !soPrateleira) renderVazio(!!(estado.busca || estado.nivel || estado.tier));
+        else if (soPrateleira) $('libEmpty').hidden = true;
+    }
+
+    // Entrada em cascata dos cartões (só ao abrir a página e ao trocar de aba)
+    let tEntrar = null;
+    function entrar() {
+        if (reduzMov) return;
+        const raiz = $('libRoot');
+        raiz.classList.add('is-entering');
+        clearTimeout(tEntrar);
+        tEntrar = setTimeout(() => raiz.classList.remove('is-entering'), 1300);
     }
 
     function renderTudo() {
         renderContagens();
         renderTiers();
+        renderPrateleiras();
         renderGrid();
     }
 
@@ -225,6 +306,7 @@
             b.classList.toggle('is-active', ativa);
             b.setAttribute('aria-pressed', String(ativa));
         });
+        entrar();
         renderTudo();
     }
 
@@ -234,14 +316,18 @@
         renderTudo();
     }
 
+    function rolarAteFiltros() {
+        $('libToolbar').scrollIntoView({ behavior: reduzMov ? 'auto' : 'smooth', block: 'start' });
+    }
+
     document.querySelectorAll('.lib-tab').forEach((b) => b.addEventListener('click', () => irParaAba(b.dataset.tab)));
 
     let tBusca = null;
     $('libSearch').addEventListener('input', (e) => {
         clearTimeout(tBusca);
-        tBusca = setTimeout(() => { estado.busca = e.target.value; renderGrid(); }, 150);
+        tBusca = setTimeout(() => { estado.busca = e.target.value; renderTudo(); }, 150);
     });
-    $('libLevel').addEventListener('change', (e) => { estado.nivel = e.target.value; renderGrid(); });
+    $('libLevel').addEventListener('change', (e) => { estado.nivel = e.target.value; renderTudo(); });
 
     $('tierChips').addEventListener('click', (e) => {
         const b = e.target.closest('[data-tier]');
@@ -251,9 +337,23 @@
         renderGrid();
     });
 
-    $('deckGrid').addEventListener('click', (e) => {
+    // "Gerenciar" funciona tanto na grade quanto nas prateleiras
+    document.addEventListener('click', (e) => {
         const b = e.target.closest('[data-act="manage"]');
         if (b) abrirGerenciar(b.dataset.id);
+    });
+
+    // "Ver todos" de uma prateleira -> aba Sistema já filtrada
+    $('shelves').addEventListener('click', (e) => {
+        const ver = e.target.closest('[data-shelf]');
+        if (ver) {
+            const p = PRATELEIRAS.find((x) => x.id === ver.dataset.shelf);
+            estado.tier = p ? p.ver : '';
+            irParaAba('system');
+            rolarAteFiltros();
+            return;
+        }
+        if (e.target.closest('[data-act="publish-free"]')) abrirFormDeck(null, { visibilidade: 'system_free' });
     });
 
     $('libEmpty').addEventListener('click', (e) => {
@@ -263,50 +363,176 @@
         if (b.dataset.act === 'new') abrirFormDeck(null);
     });
 
+    /* ---------- Trilha A1 (vitrine fixa) ---------- */
+
+    const trilha = document.querySelector('.trail');
+    if (trilha) {
+        trilha.classList.add('js-anim');
+        if ('IntersectionObserver' in window) {
+            const obs = new IntersectionObserver((itens) => {
+                if (itens.some((i) => i.isIntersecting)) { trilha.classList.add('is-in'); obs.disconnect(); }
+            }, { threshold: 0.25 });
+            obs.observe(trilha);
+        } else {
+            trilha.classList.add('is-in');
+        }
+    }
+
+    $('trailMore').addEventListener('click', () => {
+        estado.busca = ''; $('libSearch').value = '';
+        estado.nivel = 'A1'; $('libLevel').value = 'A1';
+        estado.tier = '';
+        irParaAba('system');
+        rolarAteFiltros();
+    });
+
     /* ======================================================
-       Criar / editar deck
+       Painel lateral: criar/editar deck e gerenciar cartões.
+       É uma peça só, com duas telas que trocam sem fechar.
     ====================================================== */
 
-    const modalEl = $('deckFormModal');
-    let editando = null;
-    let aoFecharForm = null;
+    const canvasEl = $('deckPanel');
+    const canvas = () => bs().Offcanvas.getOrCreateInstance(canvasEl);
+    let deckAberto = null;   // deck da tela "gerenciar"
+    let editando = null;     // deck da tela "formulário" (null = criando)
+    let visao = 'manage';    // 'manage' | 'form'
+    let cartoes = [];
+    let filtroCartoes = '';
 
-    function ajudaVisibilidade() {
-        const v = VIS[$('deckVisibility').value];
-        $('deckVisibilityHelp').textContent = v ? v.help : '';
+    const rotuloCartoes = (n) => `${Number(n) || 0} ${Number(n) === 1 ? 'cartão' : 'cartões'}`;
+
+    function textoAutor(d) {
+        if (String(d.visibility).startsWith('system_')) return 'Conteúdo oficial';
+        if (d.isMine) return 'Criado por você';
+        return d.ownerName ? `Criado por ${d.ownerName}` : 'Comunidade';
     }
-    $('deckVisibility').addEventListener('change', ajudaVisibilidade);
+
+    // Cabeçalho colorido do painel (no formulário vira uma prévia ao vivo)
+    function renderHero(o) {
+        $('pnHero').style.setProperty('--dot', o.color || '#5b6cff');
+        $('panelTitle').textContent = o.titulo;
+        $('panelSub').textContent = o.sub || '';
+        const nivel = o.nivel && o.nivel !== 'DF' ? `<span class="lib-pill">${esc(o.nivel)}</span>` : '';
+        const extra = o.extra ? `<span class="lib-pill">${esc(o.extra)}</span>` : '';
+        $('pnPills').innerHTML = pillVis(o.vis) + nivel + extra;
+    }
+
+    function heroDoDeck() {
+        const d = deckAberto;
+        renderHero({ color: d.color, titulo: d.name, sub: textoAutor(d), vis: d.visibility,
+                     nivel: d.level, extra: rotuloCartoes(d.cardCount) });
+    }
+
+    function mostrarVisao(v) {
+        visao = v;
+        $('viewManage').hidden = v !== 'manage';
+        $('deckForm').hidden = v !== 'form';
+        $('pnBack').hidden = !(v === 'form' && editando);
+
+        const ativa = v === 'form' ? $('deckForm') : $('viewManage');
+        ativa.classList.remove('pn-enter');
+        void ativa.offsetWidth; // reinicia a animação de entrada
+        ativa.classList.add('pn-enter');
+        const rolagem = ativa.querySelector('.pn-scroll');
+        if (rolagem) rolagem.scrollTop = 0;
+    }
+
+    // ---------- campos do formulário ----------
+
+    const valorVis = () => {
+        const r = document.querySelector('input[name="deckVis"]:checked');
+        return r ? r.value : 'private';
+    };
+    function definirVis(v) {
+        const r = document.querySelector(`input[name="deckVis"][value="${v}"]`)
+               || document.querySelector('input[name="deckVis"][value="private"]');
+        if (r) r.checked = true;
+    }
+
+    function definirNivel(v) {
+        const nivel = v || 'DF';
+        $('deckLevel').value = nivel;
+        document.querySelectorAll('#levelChips [data-level]').forEach((b) =>
+            b.setAttribute('aria-pressed', String(b.dataset.level === nivel)));
+    }
+
+    function definirCor(hex) {
+        const cor = String(hex || '#5b6cff').toLowerCase();
+        $('deckColor').value = cor;
+        let daPaleta = false;
+        document.querySelectorAll('#swatches [data-color]').forEach((b) => {
+            const ligada = b.dataset.color.toLowerCase() === cor;
+            if (ligada) daPaleta = true;
+            b.setAttribute('aria-pressed', String(ligada));
+        });
+        $('swatchCustom').style.setProperty('--sw', cor);
+        $('swatchCustom').classList.toggle('is-active', !daPaleta);
+    }
+
+    function previaForm() {
+        renderHero({
+            color: $('deckColor').value,
+            titulo: $('deckName').value.trim() || (editando ? 'Editar deck' : 'Novo deck'),
+            sub: editando ? 'Editando as informações do deck' : 'Pré-visualização do seu deck',
+            vis: valorVis(),
+            nivel: $('deckLevel').value
+        });
+        $('deckNameCount').textContent = `${$('deckName').value.length}/100`;
+        $('deckDescCount').textContent = `${$('deckDescription').value.length}/500`;
+    }
 
     function abrirFormDeck(deck, opcoes) {
         editando = deck || null;
-        aoFecharForm = opcoes && opcoes.voltar ? () => abrirGerenciar(deck.id) : null;
 
-        $('deckFormTitle').textContent = deck ? 'Editar deck' : 'Novo deck';
-        $('deckFormSub').textContent = deck
-            ? 'Altere as informações do deck. Os cartões continuam como estão.'
-            : 'Dê um nome ao deck e escolha quem pode estudá-lo.';
         $('deckFormSubmit').textContent = deck ? 'Salvar alterações' : 'Criar deck';
         $('deckFormError').textContent = '';
         ['deckName', 'deckDescription'].forEach((id) => $(id).classList.remove('is-invalid'));
 
         $('deckName').value = deck ? deck.name : '';
         $('deckDescription').value = deck ? deck.description || '' : '';
-        $('deckColor').value = deck && deck.color ? deck.color : '#5b6cff';
-        $('deckLevel').value = deck && deck.level ? deck.level : 'DF';
-        $('deckVisibility').value = deck ? deck.visibility : 'private';
-        if ($('deckVisibility').selectedIndex === -1) $('deckVisibility').value = 'private';
-        ajudaVisibilidade();
+        definirCor(deck && deck.color ? deck.color : '#5b6cff');
+        definirNivel(deck && deck.level ? deck.level : 'DF');
+        definirVis(deck ? deck.visibility : ((opcoes && opcoes.visibilidade) || 'private'));
 
-        bs().Modal.getOrCreateInstance(modalEl).show();
+        previaForm();
+        mostrarVisao('form');
+        canvas().show();
+        if (canvasEl.classList.contains('show')) $('deckName').focus(); // painel já aberto
+    }
+
+    // Cancelar / voltar: editando -> volta para os cartões; criando -> fecha o painel
+    function sairDoForm() {
+        if (editando && deckAberto) {
+            editando = null;
+            heroDoDeck();
+            mostrarVisao('manage');
+        } else {
+            canvas().hide();
+        }
     }
 
     $('btnNewDeck').addEventListener('click', () => abrirFormDeck(null));
-    modalEl.addEventListener('shown.bs.modal', () => $('deckName').focus());
-    modalEl.addEventListener('hidden.bs.modal', () => {
-        const seguir = aoFecharForm;
-        aoFecharForm = null;
-        if (seguir) seguir();
+    $('pnBack').addEventListener('click', sairDoForm);
+    $('deckCancel').addEventListener('click', sairDoForm);
+
+    ['deckName', 'deckDescription'].forEach((id) => $(id).addEventListener('input', previaForm));
+    $('deckColor').addEventListener('input', () => { definirCor($('deckColor').value); previaForm(); });
+    $('swatches').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-color]');
+        if (!b) return;
+        definirCor(b.dataset.color);
+        previaForm();
     });
+    $('levelChips').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-level]');
+        if (!b) return;
+        definirNivel(b.dataset.level);
+        previaForm();
+    });
+    document.querySelectorAll('input[name="deckVis"]').forEach((r) => r.addEventListener('change', previaForm));
+
+    canvasEl.addEventListener('shown.bs.offcanvas', () => { if (visao === 'form') $('deckName').focus(); });
+    canvasEl.addEventListener('hidden.bs.offcanvas', () => { deckAberto = null; editando = null; });
 
     $('deckForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -316,7 +542,7 @@
             description: $('deckDescription').value.trim(),
             color: $('deckColor').value,
             level: $('deckLevel').value || 'DF',
-            visibility: $('deckVisibility').value,
+            visibility: valorVis(),
             accessLevel: $('deckAccessLevel').value
         };
 
@@ -332,23 +558,25 @@
 
         try {
             const salvo = await api.saveDeck(dados, editando && editando.id);
-            let alvo;
 
             if (editando) {
-                Object.assign(editando, dados, salvo || {});
-                alvo = editando;
+                const alvo = editando;
+                Object.assign(alvo, dados, salvo || {});
+                editando = null;
+                deckAberto = alvo;
+                renderTudo();
+                heroDoDeck();
+                mostrarVisao('manage');   // volta para os cartões, no mesmo painel
                 toast('Alterações salvas.');
             } else {
-                alvo = Object.assign({ isMine: true, canEdit: true, cardCount: 0, ownerName: 'Você' }, dados, salvo || {});
+                const alvo = Object.assign({ isMine: true, canEdit: true, cardCount: 0, ownerName: 'Você' }, dados, salvo || {});
                 decks.push(alvo);
+                editando = null;
                 limparFiltros();
                 irParaAba('mine');
                 toast('Deck criado. Adicione os primeiros cartões.');
-                aoFecharForm = () => abrirGerenciar(alvo.id); // já abre o painel para criar cartões
+                abrirGerenciar(alvo.id);  // o mesmo painel passa para a tela de cartões
             }
-
-            renderTudo();
-            bs().Modal.getInstance(modalEl).hide();
         } catch (err) {
             $('deckFormError').textContent = err.message;
         } finally {
@@ -357,15 +585,7 @@
         }
     });
 
-    /* ======================================================
-       Painel de gerenciamento
-    ====================================================== */
-
-    const canvasEl = $('manageCanvas');
-    const canvas = () => bs().Offcanvas.getOrCreateInstance(canvasEl);
-    let deckAberto = null;
-    let cartoes = [];
-    let filtroCartoes = '';
+    /* ---------- Gerenciar cartões ---------- */
 
     // Confirmação em dois cliques, sem janela extra: o botão muda e volta sozinho
     function armar(btn, texto) {
@@ -385,10 +605,9 @@
 
     function cabecalhoPainel() {
         const d = deckAberto;
-        const v = VIS[d.visibility] || VIS.private;
-        $('manageTitle').textContent = d.name;
-        $('manageMeta').textContent = `${v.label}${d.level && d.level !== 'DF' ? ' · nível ' + d.level : ''}`;
+        heroDoDeck();
         $('manageStudy').href = `/flashcards?deck=${encodeURIComponent(d.id)}`;
+        $('manageEditInfo').hidden = !d.canEdit;
         $('dangerText').textContent = `Isso apaga o deck “${d.name}” e todos os cartões dele. Não dá para desfazer.`;
         desarmar($('btnDeleteDeck'));
     }
@@ -401,8 +620,8 @@
                 <p class="mc-back">${esc(c.back)}</p>
             </div>
             <div class="mc-actions">
-                <button type="button" class="btn btn-sm btn-soft" data-card-act="edit" aria-label="Editar cartão"><i class="bi bi-pencil" aria-hidden="true"></i></button>
-                <button type="button" class="btn btn-sm btn-soft" data-card-act="delete" aria-label="Excluir cartão"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-soft" data-card-act="edit" aria-label="Editar cartão"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
+                <button type="button" class="btn btn-sm btn-soft" data-card-act="delete" aria-label="Excluir cartão"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
             </div>
         </li>`;
     }
@@ -446,7 +665,9 @@
 
     function atualizarContagem() {
         deckAberto.cardCount = cartoes.length;
+        if (visao === 'manage') heroDoDeck();
         renderContagens();
+        renderPrateleiras();
         renderGrid();
     }
 
@@ -463,6 +684,8 @@
         cabecalhoPainel();
         $('mcTotal').textContent = '';
         $('mcList').innerHTML = '<li class="mc-state">Carregando cartões…</li>';
+        editando = null;
+        mostrarVisao('manage');
         canvas().show();
 
         try {
@@ -477,11 +700,7 @@
     }
 
     $('manageEditInfo').addEventListener('click', () => {
-        const d = deckAberto;
-        if (!d) return;
-        // um modal por cima do painel brigaria pelo foco: fecha o painel, edita, e reabre
-        canvasEl.addEventListener('hidden.bs.offcanvas', () => abrirFormDeck(d, { voltar: true }), { once: true });
-        canvas().hide();
+        if (deckAberto) abrirFormDeck(deckAberto);
     });
 
     $('mcSearch').addEventListener('input', (e) => { filtroCartoes = e.target.value; renderCartoes(); });
@@ -634,6 +853,7 @@
             alvo.cardCount = comoLista(r).length;
             if (deckAberto === alvo) { cartoes = comoLista(r); renderCartoes(); }
             renderContagens();
+            renderPrateleiras();
             renderGrid();
         } catch (err) { /* a lista atualiza ao reabrir o painel */ }
 
@@ -672,5 +892,6 @@
        Início
     ====================================================== */
 
+    entrar();
     renderTudo();
 })();

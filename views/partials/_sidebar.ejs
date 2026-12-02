@@ -26,11 +26,10 @@
 
             <p class="side-label">Treinar</p>
 
-            <a href="/flashcards" class="side-link <%= ativo === 'flashcards' ? 'is-active' : '' %>" style="--tone:var(--c-cards)"
-               <%- ativo === 'flashcards' ? 'aria-current="page"' : '' %>>
+            <a href="/decks" class="side-link <%= ativo === 'decks' ? 'is-active' : '' %>" style="--tone:var(--c-cards)"
+               <%- ativo === 'decks' ? 'aria-current="page"' : '' %>>
                 <span class="side-ico"><svg class="ic"><use href="#i-cards"/></svg></span>
-                <span class="side-name">Flash cards</span>
-                <span class="side-badge" data-badge="flashcards" hidden></span>
+                <span class="side-name">flash cards</span>
             </a>
 
             <a href="/palavras" class="side-link <%= ativo === 'palavras' ? 'is-active' : '' %>" style="--tone:var(--c-words)"

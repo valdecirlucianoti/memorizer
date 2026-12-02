@@ -5,7 +5,7 @@
         
 modes: [
             {
-                id: 'flashcards', name: 'Flash cards', href: '/flashcards', icon: 'cards', color: 'var(--c-cards)', available: true,
+                id: 'flashcards', name: 'Flash cards', href: '/decks', icon: 'cards', color: 'var(--c-cards)', available: true,
                 desc: 'Vire as cartas, teste a memória e revise no ritmo certo.',
                 stats: [{ value: 12, label: 'cartas para revisar' }, { value: 3, label: 'decks' }]
             },
